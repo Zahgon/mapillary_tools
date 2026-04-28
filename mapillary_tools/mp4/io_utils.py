@@ -62,13 +62,13 @@ class ChainedIO(io.IOBase):
         return b"".join(acc)
 
     def seekable(self) -> bool:
-        return True
+        pass
 
     def writable(self) -> bool:
-        return False
+        pass
 
     def readable(self) -> bool:
-        return True
+        pass
 
     def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
         if whence == io.SEEK_CUR:
@@ -156,13 +156,13 @@ class SlicedIO(io.IOBase):
             return b""
 
     def seekable(self) -> bool:
-        return True
+        pass
 
     def writable(self) -> bool:
-        return False
+        pass
 
     def readable(self) -> bool:
-        return True
+        pass
 
     def tell(self) -> int:
         return self._rel_offset

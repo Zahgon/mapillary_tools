@@ -20,4 +20,4 @@ class ImageExifToolExtractor(ImageEXIFExtractor):
 
     @contextlib.contextmanager
     def _exif_context(self):
-        yield exiftool_read.ExifToolRead(ET.ElementTree(self.element))
+        pass

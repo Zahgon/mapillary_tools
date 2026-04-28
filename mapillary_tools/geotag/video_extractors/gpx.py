@@ -45,47 +45,14 @@ class GPXVideoExtractor(BaseVideoExtractor):
 
     @override
     def extract(self) -> types.VideoMetadata:
-        gpx_tracks = parse_gpx(self.gpx_path)
-
-        if 1 < len(gpx_tracks):
-            LOG.warning(
-                f"Found {len(gpx_tracks)} tracks in the GPX file {self.gpx_path}. Will merge points in all the tracks as a single track for interpolation"
-            )
-
-        gpx_points: T.Sequence[geo.Point] = sum(gpx_tracks, [])
-
-        native_extractor = NativeVideoExtractor(self.video_path)
-
-        try:
-            native_video_metadata = native_extractor.extract()
-        except exceptions.MapillaryVideoGPSNotFoundError as ex:
-            if self.sync_mode is SyncMode.STRICT_SYNC:
-                raise ex
-            self._rebase_times(gpx_points)
-            return types.VideoMetadata(
-                filename=self.video_path,
-                filesize=utils.get_file_size(self.video_path),
-                filetype=types.FileType.VIDEO,
-                points=gpx_points,
-            )
-
-        if self.sync_mode is SyncMode.REBASE:
-            self._rebase_times(gpx_points)
-        else:
-            offset = self._gpx_offset(gpx_points, native_video_metadata.points)
-            self._rebase_times(gpx_points, offset=offset)
-
-        return dataclasses.replace(native_video_metadata, points=gpx_points)
+        pass
 
     @classmethod
     def _rebase_times(cls, points: T.Sequence[geo.Point], offset: float = 0.0) -> None:
         """
         Rebase point times to start from **offset**
         """
-        if points:
-            first_timestamp = points[0].time
-            for p in points:
-                p.time = (p.time - first_timestamp) + offset
+        pass
 
     @classmethod
     def _gpx_offset(
@@ -102,21 +69,4 @@ class GPXVideoExtractor(BaseVideoExtractor):
         >>> GPXVideoExtractor._gpx_offset([], gpx_points)
         0.0
         """
-        offset: float = 0.0
-
-        if not gpx_points or not video_gps_points:
-            return offset
-
-        gps_epoch_time: float | None = None
-        gps_point = video_gps_points[0]
-        if isinstance(gps_point, telemetry.GPSPoint):
-            if gps_point.epoch_time is not None:
-                gps_epoch_time = gps_point.epoch_time
-        elif isinstance(gps_point, telemetry.CAMMGPSPoint):
-            if gps_point.time_gps_epoch is not None:
-                gps_epoch_time = gps_point.time_gps_epoch
-
-        if gps_epoch_time is not None:
-            offset = gpx_points[0].time - gps_epoch_time
-
-        return offset
+        pass

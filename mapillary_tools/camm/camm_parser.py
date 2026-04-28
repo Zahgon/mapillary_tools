@@ -61,77 +61,11 @@ class CAMMInfo:
 
 
 def extract_camm_info(fp: T.BinaryIO, telemetry_only: bool = False) -> CAMMInfo | None:
-    moov = MovieBoxParser.parse_stream(fp)
-
-    make, model = "", ""
-    if not telemetry_only:
-        udta_boxdata = moov.extract_udta_boxdata()
-        if udta_boxdata is not None:
-            make, model = _extract_camera_make_and_model_from_utda_boxdata(udta_boxdata)
-
-    gps_only_construct = _construct_with_selected_camm_types(
-        [CAMMType.MIN_GPS, CAMMType.GPS]
-    )
-    # Optimization: skip parsing sample data smaller than 16 bytes
-    # because we are only interested in MIN_GPS and GPS which are larger than 16 bytes
-    MIN_GPS_SAMPLE_SIZE = 17
-
-    for track in moov.extract_tracks():
-        if _contains_camm_description(track):
-            if telemetry_only:
-                maybe_measurements = (
-                    _parse_telemetry_from_sample(fp, sample)
-                    for sample in track.extract_samples()
-                    if _is_camm_description(sample.description)
-                )
-                measurements = _filter_telemetry_by_track_elst(
-                    moov, track, (m for m in maybe_measurements if m is not None)
-                )
-
-                accl: list[telemetry.AccelerationData] = []
-                gyro: list[telemetry.GyroscopeData] = []
-                magn: list[telemetry.MagnetometerData] = []
-
-                for measurement in measurements:
-                    if isinstance(measurement, telemetry.AccelerationData):
-                        accl.append(measurement)
-                    elif isinstance(measurement, telemetry.GyroscopeData):
-                        gyro.append(measurement)
-                    elif isinstance(measurement, telemetry.MagnetometerData):
-                        magn.append(measurement)
-
-                return CAMMInfo(accl=accl, gyro=gyro, magn=magn)
-            else:
-                maybe_measurements = (
-                    _parse_telemetry_from_sample(fp, sample, gps_only_construct)
-                    for sample in track.extract_samples()
-                    if _is_camm_description(sample.description)
-                    and sample.raw_sample.size >= MIN_GPS_SAMPLE_SIZE
-                )
-                measurements = _filter_telemetry_by_track_elst(
-                    moov, track, (m for m in maybe_measurements if m is not None)
-                )
-
-                mini_gps: list[geo.Point] = []
-                gps: list[telemetry.CAMMGPSPoint] = []
-
-                for measurement in measurements:
-                    if isinstance(measurement, geo.Point):
-                        mini_gps.append(measurement)
-                    elif isinstance(measurement, telemetry.CAMMGPSPoint):
-                        gps.append(measurement)
-
-                return CAMMInfo(mini_gps=mini_gps, gps=gps, make=make, model=model)
-
-    return None
+    pass
 
 
 def extract_camera_make_and_model(fp: T.BinaryIO) -> tuple[str, str]:
-    moov = MovieBoxParser.parse_stream(fp)
-    udta_boxdata = moov.extract_udta_boxdata()
-    if udta_boxdata is None:
-        return "", ""
-    return _extract_camera_make_and_model_from_utda_boxdata(udta_boxdata)
+    pass
 
 
 class CAMMSampleEntry(abc.ABC, T.Generic[TTelemetry]):
@@ -418,77 +352,28 @@ def _parse_telemetry_from_sample(
     sample: Sample,
     construct: C.Struct | None = None,
 ) -> TelemetryMeasurement | None:
-    if construct is None:
-        construct = CAMMSampleData
-
-    fp.seek(sample.raw_sample.offset, io.SEEK_SET)
-    data = fp.read(sample.raw_sample.size)
-
-    box = construct.parse(data)
-
-    # boxdata=None when the construct is unable to parse the data
-    # (CAMM type not in the switch)
-    if box.data is None:
-        return None
-
-    camm_type = CAMMType(box.type)  # type: ignore
-    SampleKlass = SAMPLE_ENTRY_CLS_BY_CAMM_TYPE.get(camm_type)
-    if SampleKlass is None:
-        return None
-
-    return SampleKlass.deserialize(sample, box.data)
+    pass
 
 
 def _filter_telemetry_by_elst_segments(
     measurements: T.Iterable[TelemetryMeasurement],
     elst: T.Sequence[tuple[float, float]],
 ) -> T.Generator[TelemetryMeasurement, None, None]:
-    empty_elst = [entry for entry in elst if entry[0] == -1]
-    if empty_elst:
-        offset = empty_elst[-1][1]
-    else:
-        offset = 0
-
-    elst = [entry for entry in elst if entry[0] != -1]
-
-    if not elst:
-        for m in measurements:
-            yield dataclasses.replace(m, time=m.time + offset)
-        return
-
-    elst.sort(key=lambda entry: entry[0])
-    elst_idx = 0
-    for m in measurements:
-        if len(elst) <= elst_idx:
-            break
-        media_time, duration = elst[elst_idx]
-        if m.time < media_time:
-            pass
-        elif m.time <= media_time + duration:
-            yield dataclasses.replace(m, time=m.time + offset)
-        else:
-            elst_idx += 1
+    pass
 
 
 def elst_entry_to_seconds(
     entry: dict, movie_timescale: int, media_timescale: int
 ) -> tuple[float, float]:
-    assert movie_timescale > 0, "expected positive movie_timescale"
-    assert media_timescale > 0, "expected positive media_timescale"
-    media_time, duration = entry["media_time"], entry["segment_duration"]
-    if media_time != -1:
-        media_time = media_time / media_timescale
-    duration = duration / movie_timescale
-    return (media_time, duration)
+    pass
 
 
 def _is_camm_description(description: dict) -> bool:
-    return description["format"] == b"camm"
+    pass
 
 
 def _contains_camm_description(track: TrackBoxParser) -> bool:
-    descriptions = track.extract_sample_descriptions()
-    return any(_is_camm_description(d) for d in descriptions)
+    pass
 
 
 def _filter_telemetry_by_track_elst(
@@ -496,31 +381,7 @@ def _filter_telemetry_by_track_elst(
     track: TrackBoxParser,
     measurements: T.Iterable[TelemetryMeasurement],
 ) -> list[TelemetryMeasurement]:
-    elst_boxdata = track.extract_elst_boxdata()
-
-    if elst_boxdata is not None:
-        elst_entries = elst_boxdata["entries"]
-        if elst_entries:
-            # media_timescale
-            mdhd_boxdata = track.extract_mdhd_boxdata()
-            media_timescale = mdhd_boxdata["timescale"]
-
-            # movie_timescale
-            mvhd_boxdata = moov.extract_mvhd_boxdata()
-            movie_timescale = mvhd_boxdata["timescale"]
-
-            segments = [
-                elst_entry_to_seconds(
-                    entry,
-                    movie_timescale=movie_timescale,
-                    media_timescale=media_timescale,
-                )
-                for entry in elst_entries
-            ]
-
-            return list(_filter_telemetry_by_elst_segments(measurements, segments))
-
-    return list(measurements)
+    pass
 
 
 _MakeOrModel = C.Struct(
@@ -531,65 +392,14 @@ _MakeOrModel = C.Struct(
 
 
 def _decode_quietly(data: bytes, type: bytes) -> str:
-    try:
-        return data.decode("utf-8")
-    except UnicodeDecodeError:
-        LOG.warning("Failed to decode %s: %s", type, data[:512])
-        return ""
+    pass
 
 
 def _parse_quietly(data: bytes, type: bytes) -> bytes:
-    try:
-        parsed = _MakeOrModel.parse(data)
-    except C.ConstructError:
-        LOG.warning("Failed to parse %s: %s", type, data[:512])
-        return b""
-
-    if parsed is None:
-        return b""
-
-    return parsed["data"]
+    pass
 
 
 def _extract_camera_make_and_model_from_utda_boxdata(
     utda_boxdata: dict,
 ) -> tuple[str, str]:
-    make: str = ""
-    model: str = ""
-
-    for box in utda_boxdata:
-        # Insta360 Titan
-        if box.type == b"\xa9mak":
-            if not make:
-                make_data = _parse_quietly(box.data, box.type)
-                make_data = make_data.rstrip(b"\x00")
-                make = _decode_quietly(make_data, box.type)
-
-        # Insta360 Titan
-        elif box.type == b"\xa9mod":
-            if not model:
-                model_data = _parse_quietly(box.data, box.type)
-                model_data = model_data.rstrip(b"\x00")
-                model = _decode_quietly(model_data, box.type)
-
-        # RICHO THETA V
-        elif box.type in [b"@mak", b"manu"]:
-            if not make:
-                make = _decode_quietly(box.data, box.type)
-
-        # RICHO THETA V
-        elif box.type in [b"@mod", b"modl"]:
-            if not model:
-                model = _decode_quietly(box.data, box.type)
-
-        # quit when both found
-        if make and model:
-            break
-
-    if make:
-        make = make.strip()
-
-    if model:
-        model = model.strip()
-
-    return make, model
+    pass

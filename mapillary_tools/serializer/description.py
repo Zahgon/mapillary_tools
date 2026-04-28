@@ -590,37 +590,7 @@ def validate_video_desc(desc: T.Any) -> None:
 
 
 def validate_and_fail_metadata(metadata: MetadataOrError) -> MetadataOrError:
-    if isinstance(metadata, ErrorMetadata):
-        return metadata
-
-    if isinstance(metadata, ImageMetadata):
-        filetype = FileType.IMAGE
-        validate = validate_image_desc
-    else:
-        assert isinstance(metadata, VideoMetadata)
-        filetype = metadata.filetype
-        validate = validate_video_desc
-
-    try:
-        validate(DescriptionJSONSerializer.as_desc(metadata))
-    except exceptions.MapillaryMetadataValidationError as ex:
-        # rethrow because the original error is too verbose
-        return describe_error_metadata(
-            ex,
-            metadata.filename,
-            filetype=filetype,
-        )
-
-    if not metadata.filename.is_file():
-        return describe_error_metadata(
-            exceptions.MapillaryMetadataValidationError(
-                f"No such file {metadata.filename}"
-            ),
-            metadata.filename,
-            filetype=filetype,
-        )
-
-    return metadata
+    pass
 
 
 def desc_file_to_exif(desc: ImageDescription) -> ImageDescription:

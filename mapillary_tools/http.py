@@ -32,24 +32,10 @@ class HTTPSystemCertsAdapter(HTTPAdapter):
     """
 
     def init_poolmanager(self, *args, **kwargs):
-        ssl_context = ssl.create_default_context()
-        ssl_context.load_default_certs()
-        kwargs["ssl_context"] = ssl_context
-
-        super().init_poolmanager(*args, **kwargs)
+        pass
 
     def cert_verify(self, *args, **kwargs):
-        super().cert_verify(*args, **kwargs)
-
-        # By default Python requests uses the ca_certs from the certifi module
-        # But we want to use the certificate store instead.
-        # By clearing the ca_certs variable we force it to fall back on that behaviour (handled in urllib3)
-        if "conn" in kwargs:
-            conn = kwargs["conn"]
-        else:
-            conn = args[0]
-
-        conn.ca_certs = None
+        pass
 
 
 class Session(requests.Session):
@@ -63,78 +49,13 @@ class Session(requests.Session):
 
     @override
     def request(self, method: str | bytes, url: str | bytes, *args, **kwargs):
-        self._log_debug_request(method, url, *args, **kwargs)
-
-        if Session.USE_SYSTEM_CERTS:
-            if not self._mounted:
-                self.mount("https://", HTTPSystemCertsAdapter())
-                self._mounted = True
-            resp = super().request(method, url, *args, **kwargs)
-        else:
-            try:
-                resp = super().request(method, url, *args, **kwargs)
-            except requests.exceptions.SSLError as ex:
-                if "SSLCertVerificationError" not in str(ex):
-                    raise ex
-                Session.USE_SYSTEM_CERTS = True
-                # HTTPSConnectionPool(host='graph.mapillary.com', port=443): Max retries exceeded with url: /login (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1018)')))
-                LOG.warning(
-                    "SSL error occurred, falling back to system SSL certificates: %s",
-                    ex,
-                )
-                return self.request(method, url, *args, **kwargs)
-
-        self._log_debug_response(resp)
-
-        return resp
+        pass
 
     def _log_debug_request(self, method: str | bytes, url: str | bytes, **kwargs):
-        if self.disable_logging_request:
-            return
-
-        if not LOG.isEnabledFor(logging.DEBUG):
-            return
-
-        if isinstance(method, str) and isinstance(url, str):
-            msg = f"HTTP {method} {url}"
-        else:
-            msg = f"HTTP {method!r} {url!r}"
-
-        if Session.USE_SYSTEM_CERTS:
-            msg += " (w/sys_certs)"
-
-        json = kwargs.get("json")
-        if json is not None:
-            t = _truncate(dumps(_sanitize(json)))
-            msg += f" JSON={t}"
-
-        params = kwargs.get("params")
-        if params is not None:
-            msg += f" PARAMS={_sanitize(params)}"
-
-        headers = kwargs.get("headers")
-        if headers is not None:
-            msg += f" HEADERS={_sanitize(headers)}"
-
-        timeout = kwargs.get("timeout")
-        if timeout is not None:
-            msg += f" TIMEOUT={timeout}"
-
-        msg = msg.replace("\n", "\\n")
-
-        LOG.debug(msg)
+        pass
 
     def _log_debug_response(self, resp: requests.Response):
-        if self.disable_logging_response:
-            return
-
-        if not LOG.isEnabledFor(logging.DEBUG):
-            return
-
-        elapsed = resp.elapsed.total_seconds() * 1000  # Convert to milliseconds
-        msg = f"HTTP {resp.status_code} {resp.reason} ({elapsed:.0f} ms): {str(_truncate_response_content(resp))}"
-
-        LOG.debug(msg)
+        pass
 
 
 def readable_http_error(ex: requests.HTTPError) -> str:

@@ -220,10 +220,7 @@ def extract_gopro_info(
 
 def _gps5_timestamp_to_epoch_time(dtstr: str):
     # yymmddhhmmss.sss
-    dt = datetime.datetime.strptime(dtstr, "%y%m%d%H%M%S.%f").replace(
-        tzinfo=datetime.timezone.utc
-    )
-    return dt.timestamp()
+    pass
 
 
 # A GPS5 stream example:
@@ -328,22 +325,11 @@ _EPOCH_TIME_IN_2000 = datetime.datetime(
 def _gps9_timestamp_to_epoch_time(
     days_since_2000: int, secs_since_midnight: float
 ) -> float:
-    epoch_time = _EPOCH_TIME_IN_2000 + days_since_2000 * 24 * 60 * 60
-    epoch_time += secs_since_midnight
-    return epoch_time
+    pass
 
 
 def _get_gps_type(input) -> bytes:
-    final = b""
-    for val in input or []:
-        if isinstance(val, bytes):
-            final += val
-        elif isinstance(val, list):
-            final += _get_gps_type(val)
-        else:
-            raise ValueError(f"Unexpected type {type(val)} in {input}")
-
-    return final
+    pass
 
 
 def _gps9_from_stream(
@@ -451,102 +437,33 @@ def _find_first_gps_stream(stream: T.Sequence[KLVDict]) -> list[telemetry.GPSPoi
 
 # a sensor matrix with only [1,0,0, 0,-1,0, 0,0,1], is just a form of non-calibrated sensor orientation
 def _is_matrix_calibration(matrix: T.Sequence[float]) -> bool:
-    for v in matrix:
-        if v not in [0, -1, 1]:
-            return True
-    return False
+    pass
 
 
 def _build_matrix(
     orin: bytes | T.Sequence[int], orio: bytes | T.Sequence[int]
 ) -> T.Sequence[float]:
-    matrix = []
-
-    # list(b'aA') == [97, 65]
-    lower_a, upper_A = 97, 65
-
-    for out_char in orin:
-        for in_char in orio:
-            if in_char == out_char:
-                matrix.append(1.0)
-            elif (in_char - lower_a) == (out_char - upper_A):
-                matrix.append(-1.0)
-            elif (in_char - upper_A) == (out_char - lower_a):
-                matrix.append(-1.0)
-            else:
-                matrix.append(0.0)
-
-    return matrix
+    pass
 
 
 def _apply_matrix(
     matrix: T.Sequence[float], values: T.Sequence[float]
 ) -> T.Generator[float, None, None]:
-    size = len(values)
-    assert len(matrix) == size * size, (
-        f"expecting a square matrix of size {size} x {size} but got {len(matrix)}"
-    )
-
-    for y in range(size):
-        row_start = y * size
-        yield sum(matrix[row_start + x] * values[x] for x in range(size))
+    pass
 
 
 def _flatten(nested: T.Sequence[T.Sequence[float]]) -> list[float]:
-    output: list[float] = []
-    for row in nested:
-        output.extend(row)
-    return output
+    pass
 
 
 def _get_matrix(klv: dict[bytes, KLVDict]) -> T.Sequence[float] | None:
-    mtrx = klv.get(b"MTRX")
-    if mtrx is not None:
-        matrix: T.Sequence[float] = _flatten(mtrx["data"])
-        if _is_matrix_calibration(matrix):
-            return matrix
-
-    orin = klv.get(b"ORIN")
-    orio = klv.get(b"ORIO")
-
-    if orin is not None and orio is not None:
-        matrix = _build_matrix(b"".join(orin["data"]), b"".join(orio["data"]))
-        return matrix
-
-    return None
+    pass
 
 
 def _scale_and_calibrate(
     stream: T.Sequence[KLVDict], key: bytes
 ) -> T.Generator[T.Sequence[float], None, None]:
-    indexed: dict[bytes, KLVDict] = {klv["key"]: klv for klv in stream}
-
-    klv = indexed.get(key)
-    if klv is None:
-        return
-
-    scal_klv = indexed.get(b"SCAL")
-
-    if scal_klv is not None:
-        # replace 0s with 1s to avoid division by zero
-        scals = [s or 1 for s in _flatten(scal_klv["data"])]
-
-    if not scals:
-        scals = [1]
-
-    if len(scals) == 1:
-        # infinite repeat
-        scales: T.Iterable[float] = itertools.repeat(scals[0])
-    else:
-        scales = scals
-
-    matrix = _get_matrix(indexed)
-
-    for values in klv["data"]:
-        if matrix is None:
-            yield tuple(v / s for v, s in zip(values, scales))
-        else:
-            yield tuple(v / s for v, s in zip(_apply_matrix(matrix, values), scales))
+    pass
 
 
 def _find_first_telemetry_stream(stream: T.Sequence[KLVDict], key: bytes):

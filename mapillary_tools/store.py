@@ -33,11 +33,7 @@ ITER_KEYS = "SELECT key FROM Dict"
 
 
 def _normalize_uri(path):
-    path = Path(path)
-    uri = path.absolute().as_uri()
-    while "//" in uri:
-        uri = uri.replace("//", "/")
-    return uri
+    pass
 
 
 class KeyValueStore(MutableMapping):
@@ -88,12 +84,7 @@ class KeyValueStore(MutableMapping):
             self._execute(BUILD_TABLE)
 
     def _execute(self, *args, **kwargs):
-        if sys.version_info >= (3, 12):
-            return closing(self._cx.execute(*args, **kwargs))
-        else:
-            # Use a context manager to commit the changes
-            with self._cx:
-                return closing(self._cx.execute(*args, **kwargs))
+        pass
 
     def __len__(self):
         with self._execute(GET_SIZE) as cu:

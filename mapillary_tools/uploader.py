@@ -213,8 +213,7 @@ class EventEmitter:
 
     def on(self, event: EventName):
         def _wrap(callback):
-            self.events.setdefault(event, []).append(callback)
-            return callback
+            pass
 
         return _wrap
 
@@ -401,45 +400,7 @@ class ZipUploader:
     def zip_images_and_upload(
         cls, uploader: Uploader, image_metadatas: T.Sequence[types.ImageMetadata]
     ) -> T.Generator[tuple[str, UploadResult], None, None]:
-        sequences = types.group_and_sort_images(image_metadatas)
-
-        for sequence_idx, (sequence_uuid, sequence) in enumerate(sequences.items()):
-            try:
-                _validate_metadatas(sequence)
-            except Exception as ex:
-                yield sequence_uuid, UploadResult(error=ex)
-                continue
-
-            with tempfile.NamedTemporaryFile() as fp:
-                try:
-                    sequence_md5sum = cls._zip_sequence_fp(sequence, fp)
-                except Exception as ex:
-                    yield sequence_uuid, UploadResult(error=ex)
-                    continue
-
-                sequence_progress: SequenceProgress = {
-                    "sequence_idx": sequence_idx,
-                    "total_sequence_count": len(sequences),
-                    "sequence_image_count": len(sequence),
-                    "sequence_uuid": sequence_uuid,
-                    "file_type": types.FileType.ZIP.value,
-                    "sequence_md5sum": sequence_md5sum,
-                }
-
-                try:
-                    file_handle = uploader.upload_stream(
-                        fp, progress=T.cast(T.Dict[str, T.Any], sequence_progress)
-                    )
-                    cluster_id = uploader.finish_upload(
-                        file_handle,
-                        api_v4.ClusterFileType.ZIP,
-                        progress=T.cast(T.Dict[str, T.Any], sequence_progress),
-                    )
-                except Exception as ex:
-                    yield sequence_uuid, UploadResult(error=ex)
-                    continue
-
-            yield sequence_uuid, UploadResult(result=cluster_id)
+        pass
 
     @classmethod
     def _upload_zipfile(
@@ -724,48 +685,7 @@ class ImageSequenceUploader:
         upload_interrupted: threading.Event,
         sequence_progress: dict[str, T.Any],
     ) -> list[tuple[int, str]]:
-        indexed_file_handles = []
-
-        with api_v4.create_user_session(
-            self.upload_options.user_items["user_upload_token"]
-        ) as user_session:
-            while True:
-                # Assert that all images are already pushed into the queue
-                try:
-                    idx, image_metadata = image_queue.get_nowait()
-                except queue.Empty:
-                    break
-
-                # Main thread will handle the interruption
-                if upload_interrupted.is_set():
-                    break
-
-                # Create a new mutatble progress to keep the sequence_progress immutable
-                image_progress = {
-                    **sequence_progress,
-                    "import_path": str(image_metadata.filename),
-                }
-
-                # image_progress will be updated during uploading
-                file_handle = self.cached_image_uploader.upload(
-                    user_session, image_metadata, image_progress
-                )
-
-                # Update chunk_size (it was constant if set)
-                image_progress["chunk_size"] = image_metadata.filesize
-
-                # Main thread will handle the interruption
-                if upload_interrupted.is_set():
-                    break
-
-                with lock:
-                    self.emitter.emit("upload_progress", image_progress)
-
-                indexed_file_handles.append((idx, file_handle))
-
-                image_queue.task_done()
-
-        return indexed_file_handles
+        pass
 
 
 class CachedImageUploader:
@@ -1345,52 +1265,11 @@ def _is_uuid(key: str) -> bool:
 def _build_upload_cache_path(upload_options: UploadOptions) -> Path:
     # Different python/CLI versions use different cache formats.
     # Separate them to avoid conflicts
-    py_version_parts = [str(part) for part in sys.version_info[:3]]
-    version = f"py_{'_'.join(py_version_parts)}_{VERSION}"
-    # File handles are not sharable between different users
-    user_id = str(
-        upload_options.user_items.get(
-            "MAPSettingsUserKey", upload_options.user_items["user_upload_token"]
-        )
-    )
-    # Use hash to avoid log sensitive data
-    user_fingerprint = utils.md5sum_fp(
-        io.BytesIO((api_v4.MAPILLARY_CLIENT_TOKEN + user_id).encode("utf-8")),
-        md5=hashlib.sha256(),
-    ).hexdigest()[:24]
-
-    cache_path = (
-        Path(constants.UPLOAD_CACHE_DIR)
-        .joinpath(version)
-        .joinpath(user_fingerprint)
-        .joinpath("cached_file_handles")
-    )
-
-    return cache_path
+    pass
 
 
 def _maybe_create_persistent_cache_instance(
     upload_options: UploadOptions,
 ) -> history.PersistentCache | None:
     """Create a persistent cache instance if caching is enabled."""
-
-    if upload_options.dry_run:
-        LOG.debug("Dry-run mode enabled, skipping caching upload file handles")
-        return None
-
-    if upload_options.upload_cache_path is None:
-        if not constants.UPLOAD_CACHE_DIR:
-            LOG.debug(
-                "Upload cache directory is set empty, skipping caching upload file handles"
-            )
-            return None
-
-        cache_path = _build_upload_cache_path(upload_options)
-    else:
-        cache_path = upload_options.upload_cache_path
-
-    LOG.debug(f"File handle cache path: {cache_path}")
-
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
-
-    return history.PersistentCache(str(cache_path.resolve()))
+    pass

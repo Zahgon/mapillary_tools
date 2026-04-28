@@ -138,22 +138,7 @@ def parse_boxes_recursive(
     depth: int = 0,
     box_list_types: set[bytes] | None = None,
 ) -> T.Generator[tuple[Header, int, T.BinaryIO], None, None]:
-    assert maxsize == -1 or 0 <= maxsize
-
-    if box_list_types is None:
-        box_list_types = set()
-
-    for header, box in parse_boxes(stream, maxsize=maxsize, extend_eof=depth == 0):
-        offset = box.tell()
-        yield header, depth, stream
-        if header.type in box_list_types:
-            box.seek(offset, io.SEEK_SET)
-            yield from parse_boxes_recursive(
-                stream,
-                maxsize=header.maxsize,
-                depth=depth + 1,
-                box_list_types=box_list_types,
-            )
+    pass
 
 
 def parse_path(
@@ -162,19 +147,7 @@ def parse_path(
     maxsize: int = -1,
     depth: int = 0,
 ) -> T.Generator[tuple[Header, T.BinaryIO], None, None]:
-    if not path:
-        return
-
-    for h, s in parse_boxes(stream, maxsize=maxsize, extend_eof=depth == 0):
-        if isinstance(path[0], bytes):
-            first_paths = {path[0]}
-        else:
-            first_paths = set(path[0])
-        if h.type in first_paths:
-            if len(path) == 1:
-                yield h, s
-            else:
-                yield from parse_path(s, path[1:], maxsize=h.maxsize, depth=depth + 1)
+    pass
 
 
 def _parse_path_first(

@@ -409,44 +409,14 @@ class Box64ConstructBuilder:
 
     @property
     def Box(self) -> C.Construct:
-        if self._box is None:
-            BoxData32 = C.Struct(
-                "data"
-                / C.FixedSized(
-                    C.this.size - 8,
-                    self._switch,
-                )
-            )
-
-            BoxData64 = C.Struct(
-                "data"
-                / C.FixedSized(
-                    C.this.size - 16,
-                    self._switch,
-                )
-            )
-
-            BoxData0 = C.Struct(
-                "data" / self._switch,
-            )
-
-            if self._extend_eof:
-                self._box = C.Select(
-                    BoxHeader32 + BoxData32,
-                    BoxHeader64 + BoxData64,
-                    BoxHeader0 + BoxData0,
-                )
-            else:
-                self._box = C.Select(BoxHeader32 + BoxData32, BoxHeader64 + BoxData64)
-
-        return self._box
+        pass
 
     @property
     def BoxList(self) -> C.Construct:
-        return C.GreedyRange(self.Box)
+        pass
 
     def parse_box(self, data: bytes) -> BoxDict:
-        return T.cast(BoxDict, self.Box.parse(data))
+        pass
 
     def parse_boxlist(self, data: bytes) -> list[BoxDict]:
         return T.cast(T.List[BoxDict], self.BoxList.parse(data))
@@ -462,14 +432,7 @@ class Box32ConstructBuilder(Box64ConstructBuilder):
 
     @property
     def Box(self) -> C.Construct:
-        if self._box is None:
-            self._box = C.Prefixed(
-                C.Int32ub,
-                C.Struct("type" / C.Bytes(4), "data" / self._switch),
-                includelength=True,
-            )
-
-        return self._box
+        pass
 
     def parse_box(self, data: bytes) -> BoxDict:
         raise NotImplementedError("Box32ConstructBuilder does not support parsing")

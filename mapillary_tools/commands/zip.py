@@ -15,22 +15,7 @@ class Command:
     help = "zip images into sequences"
 
     def add_basic_arguments(self, parser: argparse.ArgumentParser):
-        parser.add_argument(
-            "import_path",
-            help="Path to your images.",
-            type=Path,
-        )
-        parser.add_argument(
-            "zip_dir",
-            help="Path to store zipped images.",
-            type=Path,
-        )
-        parser.add_argument(
-            "--desc_path",
-            help='Specify the path to read image description. If it is "-", then read from STDIN.',
-            default=None,
-            required=False,
-        )
+        pass
 
     def run(self, vars_args: dict):
         zip_images(

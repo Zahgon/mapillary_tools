@@ -43,37 +43,7 @@ class BlackVueInfo:
 
 
 def extract_blackvue_info(fp: T.BinaryIO) -> BlackVueInfo | None:
-    try:
-        gps_data = sparser.parse_mp4_data_first(fp, [b"free", b"gps "])
-    except sparser.ParsingError:
-        gps_data = None
-
-    if gps_data is None:
-        return None
-
-    points = _parse_gps_box(gps_data)
-    points.sort(key=lambda p: p.time)
-
-    if points:
-        # Convert the time field to relative time to the first point
-        # epoch_time stays as the original time in seconds
-        first_point_time = points[0].time
-        for p in points:
-            p.time = p.time - first_point_time
-
-    # Camera model
-    try:
-        cprt_bytes = sparser.parse_mp4_data_first(fp, [b"free", b"cprt"])
-    except sparser.ParsingError:
-        cprt_bytes = None
-        model = ""
-
-    if cprt_bytes is None:
-        model = ""
-    else:
-        model = _extract_camera_model_from_cprt(cprt_bytes)
-
-    return BlackVueInfo(model=model, gps=points)
+    pass
 
 
 def _extract_camera_model_from_cprt(cprt_bytes: bytes) -> str:
@@ -83,30 +53,7 @@ def _extract_camera_model_from_cprt(cprt_bytes: bytes) -> str:
     >>> _extract_camera_model_from_cprt(b' Pittasoft Co., Ltd.;DR900S-1CH;1.008;English;1;D90SS1HAE00661;T69;')
     'DR900S-1CH'
     """
-    cprt_bytes = cprt_bytes.strip().strip(b"\x00")
-
-    try:
-        cprt_str = cprt_bytes.decode("utf8")
-    except UnicodeDecodeError:
-        return ""
-
-    try:
-        cprt_json = json.loads(cprt_str)
-    except json.JSONDecodeError:
-        cprt_json = None
-
-    if cprt_json is not None:
-        return str(cprt_json.get("model", "")).strip()
-
-    fields = cprt_str.split(";")
-    if 2 <= len(fields):
-        model = fields[1]
-        if model:
-            return model.strip()
-        else:
-            return ""
-    else:
-        return ""
+    pass
 
 
 def _compute_timezone_offset_from_rmc(
@@ -118,16 +65,7 @@ def _compute_timezone_offset_from_rmc(
     Returns the offset to add to camera epoch to get correct UTC time,
     or None if this message doesn't have the required datetime.
     """
-    if (
-        message.sentence_type != "RMC"
-        or not hasattr(message, "datetime")
-        or not message.datetime
-    ):
-        return None
-
-    correct_epoch = message.datetime.replace(tzinfo=datetime.timezone.utc).timestamp()
-    # Rounding needed to avoid floating point precision issues
-    return round(correct_epoch - epoch_sec, 3)
+    pass
 
 
 def _compute_timezone_offset_from_time_only(
@@ -139,58 +77,14 @@ def _compute_timezone_offset_from_time_only(
     Uses the date from camera epoch and replaces the time with NMEA time assuming camera date is correct.
     Handles day boundary when camera and GPS times differ by more than 12 hours.
     """
-    if not hasattr(message, "timestamp") or not message.timestamp:
-        return None
-
-    camera_dt = datetime.datetime.fromtimestamp(epoch_sec, tz=datetime.timezone.utc)
-
-    nmea_time = message.timestamp
-    corrected_dt = camera_dt.replace(
-        hour=nmea_time.hour,
-        minute=nmea_time.minute,
-        second=nmea_time.second,
-        microsecond=getattr(nmea_time, "microsecond", 0),
-    )
-    # Handle day boundary e.g. camera time is 23:00, GPS time is 01:00 or vice versa
-    camera_secs = camera_dt.hour * 3600 + camera_dt.minute * 60 + camera_dt.second
-    nmea_secs = nmea_time.hour * 3600 + nmea_time.minute * 60 + nmea_time.second
-    if camera_secs - nmea_secs > 12 * 3600:
-        corrected_dt += datetime.timedelta(days=1)
-    elif nmea_secs - camera_secs > 12 * 3600:
-        corrected_dt -= datetime.timedelta(days=1)
-
-    # Rounding needed to avoid floating point precision issues
-    return round(corrected_dt.timestamp() - epoch_sec, 3)
+    pass
 
 
 def _parse_nmea_lines(
     gps_data: bytes,
 ) -> T.Iterator[tuple[int, pynmea2.NMEASentence]]:
     """Parse NMEA lines from GPS data, yielding (epoch_ms, message) tuples."""
-    for line_bytes in gps_data.splitlines():
-        match = NMEA_LINE_REGEX.match(line_bytes)
-        if match is None:
-            continue
-        nmea_line_bytes = match.group(2)
-
-        if not nmea_line_bytes:
-            continue
-
-        try:
-            nmea_line = nmea_line_bytes.decode("utf8")
-        except UnicodeDecodeError:
-            continue
-
-        if not nmea_line:
-            continue
-
-        try:
-            message = pynmea2.parse(nmea_line)
-        except pynmea2.nmea.ParseError:
-            continue
-
-        epoch_ms = int(match.group(1))
-        yield epoch_ms, message
+    pass
 
 
 def _detect_timezone_offset(
@@ -203,38 +97,7 @@ def _detect_timezone_offset(
     then falls back to GGA/GLL (less reliable - time only, no date).
     Returns 0.0 if no offset could be determined.
     """
-    first_valid_gga_gll: tuple[float, pynmea2.NMEASentence] | None = None
-
-    for epoch_sec, message in parsed_lines:
-        if message.sentence_type == "RMC":
-            if hasattr(message, "is_valid") and message.is_valid:
-                offset = _compute_timezone_offset_from_rmc(epoch_sec, message)
-                if offset is not None:
-                    LOG.debug(
-                        "Computed timezone offset %.1fs from RMC (%s %s)",
-                        offset,
-                        message.datestamp,
-                        message.timestamp,
-                    )
-                    return offset
-
-        if first_valid_gga_gll is None and message.sentence_type in ["GGA", "GLL"]:
-            if hasattr(message, "is_valid") and message.is_valid:
-                first_valid_gga_gll = (epoch_sec, message)
-
-    # Fallback: if no RMC found, try GGA/GLL (less reliable - no date info)
-    if first_valid_gga_gll is not None:
-        epoch_sec, message = first_valid_gga_gll
-        offset = _compute_timezone_offset_from_time_only(epoch_sec, message)
-        if offset is not None:
-            LOG.debug(
-                "Computed timezone offset %.1fs from %s (fallback, no date info)",
-                offset,
-                message.sentence_type,
-            )
-            return offset
-
-    return 0.0
+    pass
 
 
 def _parse_gps_box(gps_data: bytes) -> list[telemetry.GPSPoint]:
@@ -254,56 +117,4 @@ def _parse_gps_box(gps_data: bytes) -> list[telemetry.GPSPoint]:
     >>> list(_parse_gps_box(b"[1623057074211]$GPVTG,,T,,M,0.078,N,0.144,K,D*28[1623057075215]"))
     []
     """
-    parsed_lines: list[tuple[float, pynmea2.NMEASentence]] = []
-
-    # First pass: collect parsed_lines
-    for epoch_ms, message in _parse_nmea_lines(gps_data):
-        # Rounding needed to avoid floating point precision issues
-        epoch_sec = round(epoch_ms / 1000, 3)
-        parsed_lines.append((epoch_sec, message))
-
-    timezone_offset = _detect_timezone_offset(parsed_lines)
-
-    points_by_sentence_type: dict[str, list[telemetry.GPSPoint]] = {}
-
-    # Second pass: apply offset to all GPS points
-    for epoch_sec, message in parsed_lines:
-        if message.sentence_type not in ("GGA", "RMC", "GLL"):
-            continue
-        if not message.is_valid:
-            continue
-
-        corrected_epoch = round(epoch_sec + timezone_offset, 3)
-
-        # GGA has altitude and fix; RMC and GLL do not
-        if message.sentence_type == "GGA":
-            alt = message.altitude
-            fix = telemetry.GPSFix.FIX_3D if message.gps_qual >= 1 else None
-        else:
-            alt = None
-            fix = None
-
-        point = telemetry.GPSPoint(
-            time=corrected_epoch,
-            lat=message.latitude,
-            lon=message.longitude,
-            alt=alt,
-            angle=None,
-            epoch_time=corrected_epoch,
-            fix=fix,
-            precision=None,
-            ground_speed=None,
-        )
-        points_by_sentence_type.setdefault(message.sentence_type, []).append(point)
-
-    # This is the extraction order in exiftool
-    if "RMC" in points_by_sentence_type:
-        return points_by_sentence_type["RMC"]
-
-    if "GGA" in points_by_sentence_type:
-        return points_by_sentence_type["GGA"]
-
-    if "GLL" in points_by_sentence_type:
-        return points_by_sentence_type["GLL"]
-
-    return []
+    pass

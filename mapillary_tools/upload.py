@@ -202,32 +202,7 @@ def _setup_history(
 ) -> None:
     @emitter.on("upload_start")
     def check_duplication(payload: uploader.Progress):
-        md5sum = payload.get("sequence_md5sum")
-        assert md5sum is not None, f"md5sum has to be set for {payload}"
-
-        record = history.read_history_record(md5sum)
-
-        if record is not None:
-            history_desc_path = history.history_desc_path(md5sum)
-            uploaded_at = record.get("summary", {}).get("upload_end_time", None)
-
-            upload_name = uploader.Uploader._upload_name(payload)
-
-            if reupload:
-                if uploaded_at is not None:
-                    LOG.info(
-                        f"Reuploading {upload_name}, despite being uploaded {humanize.naturaldelta(time.time() - uploaded_at)} ago ({time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(uploaded_at))})"
-                    )
-                else:
-                    LOG.info(
-                        f"Reuploading {upload_name}, despite already being uploaded (see {history_desc_path})"
-                    )
-            else:
-                if uploaded_at is not None:
-                    msg = f"Skipping {upload_name}, already uploaded {humanize.naturaldelta(time.time() - uploaded_at)} ago ({time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(uploaded_at))})"
-                else:
-                    msg = f"Skipping {upload_name}, already uploaded (see {history_desc_path})"
-                raise UploadedAlready(msg)
+        pass
 
     @emitter.on("upload_finished")
     def write_history(payload: uploader.Progress):
@@ -262,114 +237,42 @@ def _setup_tdqm(emitter: uploader.EventEmitter) -> None:
 
     @emitter.on("upload_start")
     def upload_start(payload: uploader.Progress) -> None:
-        nonlocal upload_pbar
-
-        if upload_pbar is not None:
-            upload_pbar.close()
-
-        nth = payload["sequence_idx"] + 1
-        total = payload["total_sequence_count"]
-        import_path: str | None = payload.get("import_path")
-        filetype = payload.get("file_type", "unknown").upper()
-        if import_path is None:
-            desc = f"Uploading {filetype} ({nth}/{total})"
-        else:
-            desc = (
-                f"Uploading {filetype} {os.path.basename(import_path)} ({nth}/{total})"
-            )
-        upload_pbar = tqdm(
-            total=payload["entity_size"],
-            desc=desc,
-            unit="B",
-            unit_scale=True,
-            unit_divisor=1024,
-            initial=payload.get("offset", 0),
-            disable=LOG.isEnabledFor(logging.DEBUG),
-        )
+        pass
 
     @emitter.on("upload_fetch_offset")
     def upload_fetch_offset(payload: uploader.Progress) -> None:
-        assert upload_pbar is not None, (
-            "progress_bar must be initialized in upload_start"
-        )
-        begin_offset = payload.get("begin_offset", 0)
-        if begin_offset is not None and begin_offset > 0:
-            if upload_pbar.total is not None:
-                progress_percent = (begin_offset / upload_pbar.total) * 100
-                upload_pbar.write(
-                    f"Resuming upload at {begin_offset=} ({progress_percent:3.0f}%)",
-                    file=sys.stderr,
-                )
-            else:
-                upload_pbar.write(
-                    f"Resuming upload at {begin_offset=}", file=sys.stderr
-                )
-            upload_pbar.reset()
-            upload_pbar.update(begin_offset)
-            upload_pbar.refresh()
+        pass
 
     @emitter.on("upload_progress")
     def upload_progress(payload: uploader.Progress) -> None:
-        assert upload_pbar is not None, (
-            "progress_bar must be initialized in upload_start"
-        )
-        upload_pbar.update(payload["chunk_size"])
-        upload_pbar.refresh()
+        pass
 
     @emitter.on("upload_end")
     @emitter.on("upload_failed")
     def upload_end(_: uploader.Progress) -> None:
-        nonlocal upload_pbar
-        if upload_pbar:
-            upload_pbar.close()
-        upload_pbar = None
+        pass
 
 
 def _setup_ipc(emitter: uploader.EventEmitter):
     @emitter.on("upload_start")
     def upload_start(payload: uploader.Progress):
-        type: uploader.EventName = "upload_start"
-        LOG.debug(f"{type.upper()}: {json.dumps(payload)}")
-        ipc.send(type, payload)
+        pass
 
     @emitter.on("upload_fetch_offset")
     def upload_fetch_offset(payload: uploader.Progress) -> None:
-        type: uploader.EventName = "upload_fetch_offset"
-        LOG.debug(f"{type.upper()}: {json.dumps(payload)}")
-        ipc.send(type, payload)
+        pass
 
     @emitter.on("upload_progress")
     def upload_progress(payload: uploader.Progress):
-        type: uploader.EventName = "upload_progress"
-
-        if LOG.isEnabledFor(logging.DEBUG):
-            # In debug mode, we want to see the progress every 30 seconds
-            # instead of every chunk (which is too verbose)
-            INTERVAL_SECONDS = 30
-            now = time.time()
-            last_upload_progress_debug_at: float | None = T.cast(T.Dict, payload).get(
-                "_last_upload_progress_debug_at"
-            )
-            if (
-                last_upload_progress_debug_at is None
-                or last_upload_progress_debug_at + INTERVAL_SECONDS < now
-            ):
-                LOG.debug(f"{type.upper()}: {json.dumps(payload)}")
-                T.cast(T.Dict, payload)["_last_upload_progress_debug_at"] = now
-
-        ipc.send(type, payload)
+        pass
 
     @emitter.on("upload_end")
     def upload_end(payload: uploader.Progress) -> None:
-        type: uploader.EventName = "upload_end"
-        LOG.debug(f"{type.upper()}: {json.dumps(payload)}")
-        ipc.send(type, payload)
+        pass
 
     @emitter.on("upload_failed")
     def upload_failed(payload: uploader.Progress) -> None:
-        type: uploader.EventName = "upload_failed"
-        LOG.debug(f"{type.upper()}: {json.dumps(payload)}")
-        ipc.send(type, payload)
+        pass
 
 
 class _APIStats(uploader.Progress, total=False):
@@ -394,39 +297,24 @@ def _setup_api_stats(emitter: uploader.EventEmitter):
 
     @emitter.on("upload_start")
     def collect_start_time(payload: _APIStats) -> None:
-        now = time.time()
-        payload["upload_start_time"] = now
-        payload["upload_total_time"] = 0
-        # These filed should be initialized in upload events like "upload_fetch_offset"
-        # but since we disabled them for uploading images, so we initialize them here
-        payload["upload_last_restart_time"] = now
-        payload["upload_first_offset"] = 0
+        pass
 
     @emitter.on("upload_fetch_offset")
     def collect_restart_time(payload: _APIStats) -> None:
-        payload["upload_last_restart_time"] = time.time()
-        payload["upload_first_offset"] = min(
-            payload["offset"], payload.get("upload_first_offset", payload["offset"])
-        )
+        pass
 
     @emitter.on("upload_retrying")
     def collect_retrying(payload: _APIStats):
         # could be None if it failed to fetch offset
-        restart_time = payload.get("upload_last_restart_time")
-        if restart_time is not None:
-            payload["upload_total_time"] += time.time() - restart_time
-            # reset the restart time
-            del payload["upload_last_restart_time"]
+        pass
 
     @emitter.on("upload_end")
     def collect_end_time(payload: _APIStats) -> None:
-        now = time.time()
-        payload["upload_end_time"] = now
-        payload["upload_total_time"] += now - payload["upload_last_restart_time"]
+        pass
 
     @emitter.on("upload_finished")
     def append_stats(payload: _APIStats) -> None:
-        all_stats.append(payload)
+        pass
 
     return all_stats
 

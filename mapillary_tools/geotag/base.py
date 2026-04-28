@@ -62,25 +62,7 @@ class GeotagImagesFromGeneric(abc.ABC, T.Generic[TImageExtractor]):
     # so it has to be classmethod or staticmethod to avoid pickling the instance
     @classmethod
     def run_extraction(cls, extractor: TImageExtractor) -> types.ImageMetadataOrError:
-        image_path = extractor.image_path
-
-        try:
-            return extractor.extract()
-        except exceptions.MapillaryDescriptionError as ex:
-            if LOG.isEnabledFor(logging.DEBUG):
-                LOG.error(f"{cls.__name__}({image_path.name}): {ex}")
-            return types.describe_error_metadata(
-                ex, image_path, filetype=types.FileType.IMAGE
-            )
-        except exceptions.MapillaryUserError as ex:
-            # Considered as fatal error if not MapillaryDescriptionError
-            raise ex
-        except Exception as ex:
-            # TODO: hide details if not verbose mode
-            LOG.exception("Unexpected error extracting metadata from %s", image_path)
-            return types.describe_error_metadata(
-                ex, image_path, filetype=types.FileType.IMAGE
-            )
+        pass
 
     def _generate_image_extractors(
         self, image_paths: T.Sequence[Path]
@@ -130,25 +112,7 @@ class GeotagVideosFromGeneric(abc.ABC, T.Generic[TVideoExtractor]):
     # so it has to be classmethod or staticmethod to avoid pickling the instance
     @classmethod
     def run_extraction(cls, extractor: TVideoExtractor) -> types.VideoMetadataOrError:
-        video_path = extractor.video_path
-
-        try:
-            return extractor.extract()
-        except exceptions.MapillaryDescriptionError as ex:
-            if LOG.isEnabledFor(logging.DEBUG):
-                LOG.error(f"{cls.__name__}({video_path.name}): {ex}")
-            return types.describe_error_metadata(
-                ex, video_path, filetype=types.FileType.VIDEO
-            )
-        except exceptions.MapillaryUserError as ex:
-            # Considered as fatal error if not MapillaryDescriptionError
-            raise ex
-        except Exception as ex:
-            # TODO: hide details if not verbose mode
-            LOG.exception("Unexpected error extracting metadata from %s", video_path)
-            return types.describe_error_metadata(
-                ex, video_path, filetype=types.FileType.VIDEO
-            )
+        pass
 
     def _generate_video_extractors(
         self, video_paths: T.Sequence[Path]

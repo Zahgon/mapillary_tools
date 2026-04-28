@@ -101,19 +101,7 @@ class UploadService:
         >>> list(UploadService.shift_chunks([], 0))
         []
         """
-
-        if offset < 0:
-            raise ValueError(f"Expect non-negative offset but got {offset}")
-
-        for chunk in chunks:
-            if offset:
-                if offset < len(chunk):
-                    yield chunk[offset:]
-                    offset = 0
-                else:
-                    offset -= len(chunk)
-            else:
-                yield chunk
+        pass
 
     def upload_byte_stream(
         self,
@@ -122,13 +110,7 @@ class UploadService:
         chunk_size: int = 2 * 1024 * 1024,  # 2MB
         read_timeout: float | None = None,
     ) -> str:
-        if offset is None:
-            offset = self.fetch_offset()
-        return self.upload_chunks(
-            self.chunkize_byte_stream(stream, chunk_size),
-            offset,
-            read_timeout=read_timeout,
-        )
+        pass
 
     def upload_chunks(
         self,
@@ -136,12 +118,7 @@ class UploadService:
         offset: int | None = None,
         read_timeout: float | None = None,
     ) -> str:
-        if offset is None:
-            offset = self.fetch_offset()
-        shifted_chunks = self.shift_chunks(chunks, offset)
-        return self.upload_shifted_chunks(
-            shifted_chunks, offset, read_timeout=read_timeout
-        )
+        pass
 
     def upload_shifted_chunks(
         self,
@@ -240,7 +217,7 @@ class FakeUploadService(UploadService):
 
     @property
     def upload_path(self) -> Path:
-        return self._upload_path
+        pass
 
     def _randomly_raise_transient_error(self):
         """

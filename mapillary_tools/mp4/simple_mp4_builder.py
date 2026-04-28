@@ -72,32 +72,7 @@ class _SampleChunk:
 
 
 def _build_chunks(raw_samples: T.Iterable[RawSample]) -> list[_SampleChunk]:
-    chunks: list[_SampleChunk] = []
-    prev_raw_sample = None
-
-    for raw_sample in raw_samples:
-        if (
-            # if it has the sampe description index as the previous sample
-            (
-                chunks
-                and raw_sample.description_idx == chunks[-1].sample_description_index
-            )
-            # if it is next to the previous sample (contiguous)
-            and (
-                prev_raw_sample
-                and raw_sample.offset == prev_raw_sample.offset + prev_raw_sample.size
-            )
-        ):
-            # add this sample to the current chunk
-            chunks[-1].samples_per_chunk += 1
-        else:
-            chunks.append(
-                _SampleChunk(1, raw_sample.description_idx, raw_sample.offset)
-            )
-
-        prev_raw_sample = raw_sample
-
-    return chunks
+    pass
 
 
 def _build_stsc(raw_samples: T.Iterable[RawSample]) -> BoxDict:

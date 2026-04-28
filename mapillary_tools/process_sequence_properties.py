@@ -576,20 +576,7 @@ def _should_split_by_max_sequence_images(
     max_sequence_images: int,
     split: bool = False,
 ) -> tuple[SplitState, bool]:
-    if not split:
-        new_sequence_images = state.get("sequence_images", 0) + 1
-        split = max_sequence_images < new_sequence_images
-        if split:
-            LOG.info(
-                f"Split sequence at {image.filename.name}: too many images ({new_sequence_images} > {max_sequence_images})"
-            )
-
-    if split:
-        new_sequence_images = 1
-
-    state["sequence_images"] = new_sequence_images
-
-    return state, split
+    pass
 
 
 def _should_split_by_cutoff_time(
@@ -598,19 +585,7 @@ def _should_split_by_cutoff_time(
     cutoff_time: float,
     split: bool = False,
 ) -> tuple[SplitState, bool]:
-    if not split:
-        last_image = state.get("image")
-        if last_image is not None:
-            diff = image.time - last_image.time
-            split = cutoff_time < diff
-            if split:
-                LOG.info(
-                    f"Split sequence at {image.filename.name}: time gap too large ({diff:.6g} seconds > {cutoff_time:.6g} seconds)"
-                )
-
-    state["image"] = image
-
-    return state, split
+    pass
 
 
 def _should_split_by_cutoff_distance(
@@ -619,21 +594,7 @@ def _should_split_by_cutoff_distance(
     cutoff_distance: float,
     split: bool = False,
 ) -> tuple[SplitState, bool]:
-    if not split:
-        last_image = state.get("image")
-        if last_image is not None:
-            diff = geo.gps_distance(
-                (last_image.lat, last_image.lon), (image.lat, image.lon)
-            )
-            split = cutoff_distance < diff
-            if split:
-                LOG.info(
-                    f"Split sequence at {image.filename.name}: distance gap too large ({diff:.6g} meters > {cutoff_distance:.6g} meters)"
-                )
-
-    state["image"] = image
-
-    return state, split
+    pass
 
 
 def _should_split_by_max_sequence_filesize(
@@ -642,25 +603,7 @@ def _should_split_by_max_sequence_filesize(
     max_sequence_filesize_in_bytes: int,
     split: bool = False,
 ) -> tuple[SplitState, bool]:
-    if image.filesize is None:
-        filesize = os.path.getsize(image.filename)
-    else:
-        filesize = image.filesize
-
-    if not split:
-        new_sequence_file_size = state.get("sequence_file_size", 0) + filesize
-        split = max_sequence_filesize_in_bytes < new_sequence_file_size
-        if split:
-            LOG.info(
-                f"Split sequence at {image.filename.name}: filesize too large ({new_sequence_file_size} > {max_sequence_filesize_in_bytes})"
-            )
-
-    if split:
-        new_sequence_file_size = filesize
-
-    state["sequence_file_size"] = new_sequence_file_size
-
-    return state, split
+    pass
 
 
 def _should_split_by_max_sequence_pixels(
@@ -670,24 +613,7 @@ def _should_split_by_max_sequence_pixels(
     split: bool = False,
 ) -> tuple[SplitState, bool]:
     # Default values if width/height not available
-    width = 1024 if image.width is None else image.width
-    height = 1024 if image.height is None else image.height
-    pixels = width * height
-
-    if not split:
-        new_sequence_pixels = state.get("sequence_pixels", 0) + pixels
-        split = max_sequence_pixels < new_sequence_pixels
-        if split:
-            LOG.info(
-                f"Split sequence at {image.filename.name}: pixels too large ({new_sequence_pixels} > {max_sequence_pixels})"
-            )
-
-    if split:
-        new_sequence_pixels = pixels
-
-    state["sequence_pixels"] = new_sequence_pixels
-
-    return state, split
+    pass
 
 
 def _split_sequences_by_limits(
@@ -739,12 +665,7 @@ def _split_sequences_by_limits(
     def _should_split_agg(
         state: SplitState, image: types.ImageMetadata
     ) -> tuple[SplitState, bool]:
-        split = False
-
-        for should_split in should_splits:
-            state, split = should_split(state, image, split=split)
-
-        return state, split
+        pass
 
     output_sequences = []
     for sequence in input_sequences:

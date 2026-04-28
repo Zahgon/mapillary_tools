@@ -15,8 +15,7 @@ class Command:
     help = "process images or videos and upload to Mapillary"
 
     def add_basic_arguments(self, parser):
-        ProcessCommand().add_basic_arguments(parser)
-        UploadCommand().add_basic_arguments(parser)
+        pass
 
     def run(self, vars_args: dict):
         if vars_args.get("desc_path") is None:

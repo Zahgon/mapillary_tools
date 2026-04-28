@@ -19,36 +19,7 @@ LOG = logging.getLogger(__name__)
 
 
 def parse_gpx(gpx_file: Path) -> list[Track]:
-    with gpx_file.open("r") as f:
-        gpx = gpxpy.parse(f)
-
-    tracks: list[Track] = []
-
-    for track in gpx.tracks:
-        for segment in track.segments:
-            tracks.append([])
-            for point in segment.points:
-                if point.time is not None:
-                    unix_time = geo.as_unix_time(point.time)
-                    tracks[-1].append(
-                        telemetry.CAMMGPSPoint(
-                            time=unix_time,
-                            lat=point.latitude,
-                            lon=point.longitude,
-                            alt=point.elevation,
-                            angle=None,
-                            time_gps_epoch=unix_time,
-                            gps_fix_type=3 if point.elevation is not None else 2,
-                            horizontal_accuracy=0.0,
-                            vertical_accuracy=0.0,
-                            velocity_east=0.0,
-                            velocity_north=0.0,
-                            velocity_up=0.0,
-                            speed_accuracy=0.0,
-                        )
-                    )
-
-    return tracks
+    pass
 
 
 def index_rdf_description_by_path(xml_paths: T.Sequence[Path]) -> dict[str, ET.Element]:

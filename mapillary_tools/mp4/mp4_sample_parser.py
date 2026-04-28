@@ -247,13 +247,10 @@ class TrackBoxParser:
         self.stbl_data = T.cast(bytes, stbl["data"])
 
     def extract_tkhd_boxdata(self) -> dict:
-        return T.cast(
-            dict, cparser.find_box_at_pathx(self.trak_children, [b"tkhd"])["data"]
-        )
+        pass
 
     def is_video_track(self) -> bool:
-        hdlr = cparser.find_box_at_pathx(self.trak_children, [b"mdia", b"hdlr"])
-        return T.cast(T.Dict[str, T.Any], hdlr["data"])["handler_type"] == b"vide"
+        pass
 
     def extract_sample_descriptions(self) -> list[dict]:
         # TODO: return [] if parsing fail
@@ -264,18 +261,13 @@ class TrackBoxParser:
         return T.cast(T.List[dict], T.cast(dict, stsd["data"])["entries"])
 
     def extract_elst_boxdata(self) -> dict | None:
-        box = cparser.find_box_at_path(self.trak_children, [b"edts", b"elst"])
-        if box is None:
-            return None
-        return T.cast(dict, box["data"])
+        pass
 
     def extract_mdhd_boxdata(self) -> dict:
-        box = cparser.find_box_at_pathx(self.trak_children, [b"mdia", b"mdhd"])
-        return T.cast(dict, box["data"])
+        pass
 
     def extract_raw_samples(self) -> T.Generator[RawSample, None, None]:
-        _, raw_samples = extract_raw_samples_from_stbl_data(self.stbl_data)
-        yield from raw_samples
+        pass
 
     def extract_samples(self) -> T.Generator[Sample, None, None]:
         descriptions, raw_samples = extract_raw_samples_from_stbl_data(self.stbl_data)
@@ -307,14 +299,10 @@ class MovieBoxParser:
         return cls(moov)
 
     def extract_mvhd_boxdata(self) -> dict:
-        mvhd = cparser.find_box_at_pathx(self.moov_children, [b"mvhd"])
-        return T.cast(dict, mvhd["data"])
+        pass
 
     def extract_udta_boxdata(self) -> dict | None:
-        box = cparser.find_box_at_path(self.moov_children, [b"udta"])
-        if box is None:
-            return None
-        return T.cast(dict, box["data"])
+        pass
 
     def extract_tracks(self) -> T.Generator[TrackBoxParser, None, None]:
         for box in self.moov_children:
@@ -346,4 +334,4 @@ def to_datetime(seconds_since_1904: int) -> datetime.datetime:
     """
     Convert seconds since midnight, Jan. 1, 1904, in UTC time
     """
-    return _DT_1904 + datetime.timedelta(seconds=seconds_since_1904)
+    pass

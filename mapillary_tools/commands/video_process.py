@@ -18,8 +18,7 @@ class Command:
     help = "sample video into images and process the images"
 
     def add_basic_arguments(self, parser):
-        SampleCommand().add_basic_arguments(parser)
-        ProcessCommand().add_basic_arguments(parser)
+        pass
 
     def run(self, args: dict):
         SampleCommand().run(args)

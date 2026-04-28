@@ -64,10 +64,7 @@ def sanitize_serial(s: str | None) -> str | None:
     Sanitize a serial number by removing all non-alphanumeric characters.
     Returns None if the input is None or if the result is empty after cleaning.
     """
-    if s is None:
-        return None
-    cleaned = "".join(c for c in s if c.isalnum())
-    return cleaned if cleaned else None
+    pass
 
 
 def iterate_files(
@@ -254,22 +251,7 @@ def configure_logger(
     logger: logging.Logger | None = None, level: int = logging.INFO
 ) -> logging.Logger:
     """Configure logging in each worker process"""
-    if logger is None:
-        # Root logger if app name is ""
-        logger = logging.getLogger(get_app_name())
-
-    logger.setLevel(level)
-
-    formatter = logging.Formatter(
-        "%(asctime)s.%(msecs)03d - %(levelname)-7s - %(message)s",
-        datefmt="%H:%M:%S",
-    )
-    handler: logging.Handler = logging.StreamHandler()
-    handler.setFormatter(formatter)
-
-    logger.addHandler(handler)
-
-    return logger
+    pass
 
 
 def get_app_name() -> str:

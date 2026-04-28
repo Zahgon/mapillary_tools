@@ -88,21 +88,7 @@ def _retry_on_database_lock_error(fn):
     Decorator to retry a function if it raises a sqlite3.OperationalError with
     "database is locked" in the message.
     """
-
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        while True:
-            try:
-                return fn(*args, **kwargs)
-            except sqlite3.OperationalError as ex:
-                if "database is locked" in str(ex).lower():
-                    LOG.warning(f"{str(ex)}")
-                    LOG.info("Retrying in 1 second...")
-                    time.sleep(1)
-                else:
-                    raise ex
-
-    return wrapper
+    pass
 
 
 class PersistentCache:
@@ -153,42 +139,11 @@ class PersistentCache:
 
     @_retry_on_database_lock_error
     def set(self, key: str, value: str, expires_in: int = 3600 * 24 * 2) -> None:
-        s = time.perf_counter()
-
-        data = {
-            "expires_at": time.time() + expires_in,
-            "value": value,
-        }
-
-        payload: bytes = json.dumps(data).encode("utf-8")
-
-        with self._lock:
-            with store.KeyValueStore(self._file, flag="c") as db:
-                db[key] = payload
-
-        LOG.debug(
-            f"Cached file handle for {key} ({(time.perf_counter() - s) * 1000:.0f} ms)"
-        )
+        pass
 
     @_retry_on_database_lock_error
     def clear_expired(self) -> list[str]:
-        expired_keys: list[str] = []
-
-        s = time.perf_counter()
-
-        with self._lock:
-            with store.KeyValueStore(self._file, flag="c") as db:
-                for key, raw_payload in db.items():
-                    data = self._decode(raw_payload)
-                    if self._is_expired(data):
-                        del db[key]
-                        expired_keys.append(T.cast(str, key))
-
-        LOG.debug(
-            f"Cleared {len(expired_keys)} expired entries from the cache ({(time.perf_counter() - s) * 1000:.0f} ms)"
-        )
-
-        return expired_keys
+        pass
 
     def keys(self) -> list[str]:
         if not self._db_existed():

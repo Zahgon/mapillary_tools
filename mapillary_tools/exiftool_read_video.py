@@ -43,21 +43,11 @@ expand_tag = functools.partial(exiftool_read.expand_tag, namespaces=EXIFTOOL_NAM
 
 
 def _maybe_float(text: str | None) -> float | None:
-    if text is None:
-        return None
-    try:
-        return float(text)
-    except (ValueError, TypeError):
-        return None
+    pass
 
 
 def _index_text_by_tag(elements: T.Iterable[ET.Element]) -> dict[str, list[str]]:
-    texts_by_tag: dict[str, list[str]] = {}
-    for element in elements:
-        tag = element.tag
-        if element.text is not None:
-            texts_by_tag.setdefault(tag, []).append(element.text)
-    return texts_by_tag
+    pass
 
 
 def _extract_alternative_fields(
@@ -65,33 +55,7 @@ def _extract_alternative_fields(
     fields: T.Sequence[str],
     field_type: T.Type[_FIELD_TYPE],
 ) -> _FIELD_TYPE | None:
-    for field in fields:
-        values = texts_by_tag.get(expand_tag(field))
-        if values is None:
-            continue
-        if field_type is int:
-            value = values[0]
-            try:
-                return T.cast(_FIELD_TYPE, int(value))
-            except (ValueError, TypeError):
-                pass
-        elif field_type is float:
-            value = values[0]
-            try:
-                return T.cast(_FIELD_TYPE, float(value))
-            except (ValueError, TypeError):
-                pass
-        elif field_type is str:
-            value = values[0]
-            try:
-                return T.cast(_FIELD_TYPE, str(value))
-            except (ValueError, TypeError):
-                pass
-        elif field_type is list:
-            return T.cast(_FIELD_TYPE, values)
-        else:
-            raise ValueError(f"Invalid field type {field_type}")
-    return None
+    pass
 
 
 def _same_gps_point(left: GPSPoint, right: GPSPoint) -> bool:
@@ -101,23 +65,13 @@ def _same_gps_point(left: GPSPoint, right: GPSPoint) -> bool:
     >>> _same_gps_point(left, right)
     True
     """
-    return (
-        left.time == right.time
-        and left.lon == right.lon
-        and left.lat == right.lat
-        and left.epoch_time == right.epoch_time
-        and left.angle == right.angle
-    )
+    pass
 
 
 def _deduplicate_gps_points(
     track: list[GPSPoint], same_gps_point: T.Callable[[GPSPoint, GPSPoint], bool]
 ) -> list[GPSPoint]:
-    deduplicated_track: list[GPSPoint] = []
-    for point in track:
-        if not deduplicated_track or not same_gps_point(deduplicated_track[-1], point):
-            deduplicated_track.append(point)
-    return deduplicated_track
+    pass
 
 
 def _aggregate_float_values_same_length(
@@ -125,16 +79,7 @@ def _aggregate_float_values_same_length(
     tag: str | None,
     expected_length: int,
 ) -> list[float | None]:
-    if tag is not None:
-        vals = [
-            _maybe_float(val)
-            for val in _extract_alternative_fields(texts_by_tag, [tag], list) or []
-        ]
-    else:
-        vals = []
-    while len(vals) < expected_length:
-        vals.append(None)
-    return vals
+    pass
 
 
 def _aggregate_epoch_times(
@@ -145,30 +90,7 @@ def _aggregate_epoch_times(
     expected_length: int,
 ) -> list[float | None]:
     """Aggregate GPS epoch times from tags, with fallback to per-point timestamps."""
-    if gps_time_tag is not None:
-        gps_epoch_times: list[float | None] = [
-            geo.as_unix_time(dt) if dt is not None else None
-            for dt in (
-                exif_read.parse_gps_datetime(text)
-                for text in _extract_alternative_fields(
-                    texts_by_tag, [gps_time_tag], list
-                )
-                or []
-            )
-        ]
-        if len(gps_epoch_times) != expected_length:
-            LOG.warning(
-                "Found different number of GPS epoch times %d and coordinates %d",
-                len(gps_epoch_times),
-                expected_length,
-            )
-            gps_epoch_times = [None] * expected_length
-        return gps_epoch_times
-    elif time_tag is not None:
-        # Use per-point GPS timestamps as epoch times
-        return [t for t in timestamps]
-    else:
-        return [None] * expected_length
+    pass
 
 
 def _aggregate_timestamps(
@@ -181,23 +103,7 @@ def _aggregate_timestamps(
     Returns the timestamp list, or None if the lengths don't match
     (caller should return [] in that case).
     """
-    if time_tag is not None:
-        dts = [
-            exif_read.parse_gps_datetime(text)
-            for text in _extract_alternative_fields(texts_by_tag, [time_tag], list)
-            or []
-        ]
-        timestamps = [geo.as_unix_time(dt) if dt is not None else None for dt in dts]
-        if expected_length != len(timestamps):
-            LOG.warning(
-                "Found different number of timestamps %d and coordinates %d",
-                len(timestamps),
-                expected_length,
-            )
-            return None
-    else:
-        timestamps = [0.0] * expected_length
-    return timestamps
+    pass
 
 
 def _aggregate_gps_track(
@@ -216,93 +122,7 @@ def _aggregate_gps_track(
     Some cameras store time information in the SimpleTime tag (and each simple has multiple GPS data points),
     therefore the time_tag is optional. If it is None, then all returned points will have time = 0.0.
     """
-
-    # aggregate coordinates (required)
-    lons = [
-        _maybe_float(lon)
-        for lon in _extract_alternative_fields(texts_by_tag, [lon_tag], list) or []
-    ]
-    lats = [
-        _maybe_float(lat)
-        for lat in _extract_alternative_fields(texts_by_tag, [lat_tag], list) or []
-    ]
-
-    if len(lons) != len(lats):
-        # no idea what to do if we have different number of lons and lats
-        LOG.warning(
-            "Found different number of longitudes %d and latitudes %d",
-            len(lons),
-            len(lats),
-        )
-        return []
-
-    expected_length = len(lats)
-
-    # aggregate timestamps (optional)
-    timestamps = _aggregate_timestamps(texts_by_tag, time_tag, expected_length)
-    if timestamps is None:
-        return []
-
-    assert len(timestamps) == expected_length
-
-    # aggregate altitudes (optional)
-    alts = _aggregate_float_values_same_length(texts_by_tag, alt_tag, expected_length)
-
-    # aggregate directions (optional)
-    directions = _aggregate_float_values_same_length(
-        texts_by_tag, direction_tag, expected_length
-    )
-
-    # aggregate speeds (optional)
-    ground_speeds = _aggregate_float_values_same_length(
-        texts_by_tag, ground_speed_tag, expected_length
-    )
-
-    # GPS epoch times (optional)
-    gps_epoch_times = _aggregate_epoch_times(
-        texts_by_tag, gps_time_tag, time_tag, timestamps, expected_length
-    )
-
-    # build track
-    track: list[GPSPoint] = []
-    for timestamp, lon, lat, alt, direction, ground_speed, epoch_time in zip(
-        timestamps,
-        lons,
-        lats,
-        alts,
-        directions,
-        ground_speeds,
-        gps_epoch_times,
-    ):
-        if timestamp is None or lon is None or lat is None:
-            continue
-
-        point = GPSPoint(
-            time=timestamp,
-            lon=lon,
-            lat=lat,
-            alt=alt,
-            angle=direction,
-            epoch_time=epoch_time,
-            fix=None,
-            precision=None,
-            ground_speed=ground_speed,
-        )
-
-        if not track or not _same_gps_point(track[-1], point):
-            track.append(point)
-
-    track.sort(key=lambda point: point.time)
-
-    track = _deduplicate_gps_points(track, same_gps_point=_same_gps_point)
-
-    if time_tag is not None:
-        if track:
-            first_time = track[0].time
-            for point in track:
-                point.time = point.time - first_time
-
-    return track
+    pass
 
 
 def _aggregate_samples(
@@ -310,24 +130,7 @@ def _aggregate_samples(
     sample_time_tag: str,
     sample_duration_tag: str,
 ) -> T.Generator[tuple[float, float, list[ET.Element]], None, None]:
-    expanded_sample_time_tag = expand_tag(sample_time_tag)
-    expanded_sample_duration_tag = expand_tag(sample_duration_tag)
-
-    accumulated_elements: list[ET.Element] = []
-    sample_time = None
-    sample_duration = None
-    for element in elements:
-        if element.tag == expanded_sample_time_tag:
-            if sample_time is not None and sample_duration is not None:
-                yield (sample_time, sample_duration, accumulated_elements)
-            accumulated_elements = []
-            sample_time = _maybe_float(element.text)
-        elif element.tag == expanded_sample_duration_tag:
-            sample_duration = _maybe_float(element.text)
-        else:
-            accumulated_elements.append(element)
-    if sample_time is not None and sample_duration is not None:
-        yield (sample_time, sample_duration, accumulated_elements)
+    pass
 
 
 def _aggregate_gps_track_by_sample_time(
@@ -341,63 +144,7 @@ def _aggregate_gps_track_by_sample_time(
     gps_fix_tag: str | None = None,
     gps_precision_tag: str | None = None,
 ) -> list[GPSPoint]:
-    track: list[GPSPoint] = []
-
-    expanded_gps_fix_tag = None
-    if gps_fix_tag is not None:
-        expanded_gps_fix_tag = expand_tag(gps_fix_tag)
-
-    expanded_gps_precision_tag = None
-    if gps_precision_tag is not None:
-        expanded_gps_precision_tag = expand_tag(gps_precision_tag)
-
-    for sample_time, sample_duration, elements in sample_iterator:
-        texts_by_tag = _index_text_by_tag(elements)
-
-        gps_fix = None
-        if expanded_gps_fix_tag is not None:
-            gps_fix_texts = texts_by_tag.get(expanded_gps_fix_tag)
-            if gps_fix_texts:
-                try:
-                    gps_fix = GPSFix(int(gps_fix_texts[0]))
-                except ValueError:
-                    gps_fix = None
-
-        gps_precision = None
-        if expanded_gps_precision_tag is not None:
-            gps_precision_texts = texts_by_tag.get(expanded_gps_precision_tag)
-            if gps_precision_texts:
-                gps_precision = _maybe_float(gps_precision_texts[0])
-                if gps_precision is not None:
-                    # GPS precision in ExifTool (i.e. horizontal positioning error) are in meters.
-                    # https://exiftool.org/forum/index.php?topic=11565.0
-                    # Here we multiply by 100 to be compatible with the GPSP
-                    # described in https://github.com/gopro/gpmf-parser
-                    gps_precision = gps_precision * 100
-
-        # Aggregate GPS points in the sample
-        points = _aggregate_gps_track(
-            texts_by_tag,
-            time_tag=None,
-            lon_tag=lon_tag,
-            lat_tag=lat_tag,
-            alt_tag=alt_tag,
-            gps_time_tag=gps_time_tag,
-            direction_tag=direction_tag,
-            ground_speed_tag=ground_speed_tag,
-        )
-        if points:
-            avg_timedelta = sample_duration / len(points)
-            for idx, point in enumerate(points):
-                point.time = sample_time + idx * avg_timedelta
-            track.extend(
-                dataclasses.replace(point, fix=gps_fix, precision=gps_precision)
-                for point in points
-            )
-
-    track.sort(key=lambda point: point.time)
-
-    return track
+    pass
 
 
 class ExifToolReadVideo:
@@ -414,168 +161,38 @@ class ExifToolReadVideo:
 
     def extract_gps_track(self) -> list[geo.Point]:
         # blackvue and many other cameras
-        track_with_fix = self._extract_gps_track_from_quicktime()
-        if track_with_fix:
-            return T.cast(T.List[geo.Point], track_with_fix)
-
-        # insta360 has its own tag
-        track_with_fix = self._extract_gps_track_from_quicktime(namespace="Insta360")
-        if track_with_fix:
-            return T.cast(T.List[geo.Point], track_with_fix)
-
-        # mostly for gopro
-        track_with_fix = self._extract_gps_track_from_track()
-        if track_with_fix:
-            return T.cast(T.List[geo.Point], track_with_fix)
-
-        return []
+        pass
 
     def _extract_make_and_model(self) -> tuple[str | None, str | None]:
-        make = self._extract_alternative_fields(["GoPro:Make"], str)
-        model = self._extract_alternative_fields(["GoPro:Model"], str)
-        if model is not None:
-            if make is None:
-                make = "GoPro"
-            make = make.strip()
-            model = model.strip()
-            return make, model
-
-        make = self._extract_alternative_fields(["Insta360:Make"], str)
-        model = self._extract_alternative_fields(["Insta360:Model"], str)
-        if model is not None:
-            if make is None:
-                make = "Insta360"
-            make = make.strip()
-            model = model.strip()
-            return make, model
-
-        make = self._extract_alternative_fields(
-            ["IFD0:Make", "UserData:Make", "Keys:Make"], str
-        )
-        model = self._extract_alternative_fields(
-            ["IFD0:Model", "UserData:Model", "Keys:Model"], str
-        )
-        if make is not None:
-            make = make.strip()
-        if model is not None:
-            model = model.strip()
-        return make, model
+        pass
 
     def extract_make(self) -> str | None:
-        make, _ = self._extract_make_and_model()
-        return make
+        pass
 
     def extract_model(self) -> str | None:
-        _, model = self._extract_make_and_model()
-        return model
+        pass
 
     def extract_camera_uuid(self) -> str | None:
         """
         Extract camera unique identifier from serial number tags in video metadata.
         Builds a composite ID from body and lens serial numbers.
         """
-        # Try camera-specific serial numbers first
-        body_serial = self._extract_alternative_fields(
-            [
-                # Camera-specific tags
-                "GoPro:SerialNumber",
-                "GoPro:CameraSerialNumber",
-                "Ricoh:SerialNumber",
-                "XMP-GSpherical:PiDeviceSN",  # Labpano cameras
-                "Insta360:SerialNumber",
-                "DJI:SerialNumber",
-                "XMP-drone-dji:CameraSerialNumber",
-                "XMP-drone-dji:DroneSerialNumber",
-                # Generic tags
-                "ExifIFD:BodySerialNumber",
-                "ExifIFD:SerialNumber",
-                "IFD0:SerialNumber",
-                "UserData:SerialNumber",
-                "XMP-aux:SerialNumber",
-                "UserData:SerialNumberHash",
-            ],
-            str,
-        )
-        lens_serial = self._extract_alternative_fields(
-            [
-                "UserData:LensSerialNumber",
-                "ExifIFD:LensSerialNumber",
-                "XMP-aux:LensSerialNumber",
-            ],
-            str,
-        )
-
-        parts = [
-            s for s in [sanitize_serial(body_serial), sanitize_serial(lens_serial)] if s
-        ]
-
-        if parts:
-            return "_".join(parts)
-        return None
+        pass
 
     def _extract_gps_track_from_track(self) -> list[GPSPoint]:
-        root = self.etree.getroot()
-        if root is None:
-            raise ValueError("ElementTree root is None")
-
-        for track_id in range(1, MAX_TRACK_ID + 1):
-            track_ns = f"Track{track_id}"
-            if self._all_tags_exists(
-                {
-                    expand_tag(f"{track_ns}:SampleTime"),
-                    expand_tag(f"{track_ns}:SampleDuration"),
-                    expand_tag(f"{track_ns}:GPSLongitude"),
-                    expand_tag(f"{track_ns}:GPSLatitude"),
-                }
-            ):
-                sample_iterator = _aggregate_samples(
-                    root,
-                    f"{track_ns}:SampleTime",
-                    f"{track_ns}:SampleDuration",
-                )
-                track = _aggregate_gps_track_by_sample_time(
-                    sample_iterator,
-                    lon_tag=f"{track_ns}:GPSLongitude",
-                    lat_tag=f"{track_ns}:GPSLatitude",
-                    alt_tag=f"{track_ns}:GPSAltitude",
-                    gps_time_tag=f"{track_ns}:GPSDateTime",
-                    direction_tag=f"{track_ns}:GPSTrack",
-                    ground_speed_tag=f"{track_ns}:GPSSpeed",
-                    gps_fix_tag=f"{track_ns}:GPSMeasureMode",
-                    gps_precision_tag=f"{track_ns}:GPSHPositioningError",
-                )
-                if track:
-                    return track
-        return []
+        pass
 
     def _extract_alternative_fields(
         self,
         fields: T.Sequence[str],
         field_type: T.Type[_FIELD_TYPE],
     ) -> _FIELD_TYPE | None:
-        return _extract_alternative_fields(self._texts_by_tag, fields, field_type)
+        pass
 
     def _all_tags_exists(self, tags: set[str]) -> bool:
-        return self._all_tags.issuperset(tags)
+        pass
 
     def _extract_gps_track_from_quicktime(
         self, namespace: str = "QuickTime"
     ) -> list[GPSPoint]:
-        if not self._all_tags_exists(
-            {
-                expand_tag(f"{namespace}:GPSDateTime"),
-                expand_tag(f"{namespace}:GPSLongitude"),
-                expand_tag(f"{namespace}:GPSLatitude"),
-            }
-        ):
-            return []
-
-        return _aggregate_gps_track(
-            self._texts_by_tag,
-            time_tag=f"{namespace}:GPSDateTime",
-            lon_tag=f"{namespace}:GPSLongitude",
-            lat_tag=f"{namespace}:GPSLatitude",
-            alt_tag=f"{namespace}:GPSAltitude",
-            gps_time_tag=f"{namespace}:GPSDateTime",
-            direction_tag=f"{namespace}:GPSTrack",
-        )
+        pass
